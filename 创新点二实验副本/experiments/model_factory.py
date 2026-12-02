@@ -77,13 +77,28 @@ def build_model(name, feature_count=4, sequence_length=5):
     return constructor()
 
 
-def model_input(name, x, start_hour=0):
+def model_input(name, x, start_hour=0, time_marks=None):
     if x.ndim != 3 or x.shape[1:] != (5, 4):
         raise ValueError("model input must have shape [batch, 5, 4]")
     if name in ("CNN", "CNN-LSTM"):
         return (x.unsqueeze(1),)
     if name != "Informer":
         return (x,)
+
+    if time_marks is not None:
+        marks = torch.as_tensor(time_marks, dtype=torch.long, device=x.device)
+        if marks.shape != (x.shape[0], x.shape[1], 4):
+            raise ValueError("Informer time_marks must have shape [batch, 5, 4]")
+        limits = torch.tensor((12, 31, 6, 23), device=x.device)
+        if torch.any(marks[..., 0] < 1) or torch.any(marks[..., 0] > limits[0]):
+            raise ValueError("Informer month marks must be between 1 and 12")
+        if torch.any(marks[..., 1] < 1) or torch.any(marks[..., 1] > limits[1]):
+            raise ValueError("Informer day marks must be between 1 and 31")
+        if torch.any(marks[..., 2] < 0) or torch.any(marks[..., 2] > limits[2]):
+            raise ValueError("Informer weekday marks must be between 0 and 6")
+        if torch.any(marks[..., 3] < 0) or torch.any(marks[..., 3] > limits[3]):
+            raise ValueError("Informer hour marks must be between 0 and 23")
+        return x, marks
 
     starts = torch.as_tensor(start_hour, dtype=torch.long, device=x.device)
     if starts.ndim == 0:
@@ -104,8 +119,8 @@ def model_input(name, x, start_hour=0):
     return x, marks
 
 
-def forward_model(model, name, x, start_hour=0):
-    output = model(*model_input(name, x, start_hour))
+def forward_model(model, name, x, start_hour=0, time_marks=None):
+    output = model(*model_input(name, x, start_hour, time_marks))
     if not isinstance(output, torch.Tensor):
         raise ValueError(f"{name} must return a tensor")
     if output.ndim == 1:

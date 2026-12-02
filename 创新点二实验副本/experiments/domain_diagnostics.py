@@ -35,13 +35,76 @@ def _validate_sample_size(sample_size):
         raise ValueError("sample_size must be a positive integer")
 
 
-def pearson_daily_profile(source_load: np.ndarray, target_load: np.ndarray) -> float:
+def _validate_hour_index(values, length, name):
+    if values is None:
+        return np.arange(length, dtype=np.int64) % 24
+    try:
+        hours = np.asarray(values, dtype=np.float64)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{name} must contain integer hour-of-day values") from exc
+    if (
+        hours.ndim != 1
+        or len(hours) != length
+        or not np.isfinite(hours).all()
+        or not np.equal(hours, np.floor(hours)).all()
+        or np.any(hours < 0)
+        or np.any(hours > 23)
+    ):
+        raise ValueError(f"{name} must contain one integer hour in [0, 23] per row")
+    return hours.astype(np.int64)
+
+
+def _validate_day_index(values, length, name):
+    if values is None:
+        return np.arange(length, dtype=np.int64) // 24
+    try:
+        days = np.asarray(values, dtype=np.float64)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{name} must contain integer day keys") from exc
+    if (
+        days.ndim != 1
+        or len(days) != length
+        or not np.isfinite(days).all()
+        or not np.equal(days, np.floor(days)).all()
+    ):
+        raise ValueError(f"{name} must contain one integer day key per row")
+    return days.astype(np.int64)
+
+
+def _daily_peak_distribution(load, hours, days, name):
+    order = np.argsort(days, kind="stable")
+    sorted_days = days[order]
+    _, starts, counts = np.unique(
+        sorted_days, return_index=True, return_counts=True
+    )
+    peak_hours = []
+    for start, count in zip(starts, counts):
+        indexes = order[start : start + count]
+        if count != 24 or len(np.unique(hours[indexes])) != 24:
+            continue
+        peak_index = indexes[np.argmax(load[indexes])]
+        peak_hours.append(hours[peak_index])
+    if not peak_hours:
+        raise ValueError(f"{name} must contain at least one complete day")
+    return np.bincount(peak_hours, minlength=24) / len(peak_hours)
+
+
+def pearson_daily_profile(
+    source_load: np.ndarray,
+    target_load: np.ndarray,
+    source_hour=None,
+    target_hour=None,
+) -> float:
     source = _validate_load(source_load, "source_load")
     target = _validate_load(target_load, "target_load")
-    source_days = source[: len(source) // 24 * 24].reshape(-1, 24)
-    target_days = target[: len(target) // 24 * 24].reshape(-1, 24)
-    source_profile = source_days.mean(axis=0)
-    target_profile = target_days.mean(axis=0)
+    source_hours = _validate_hour_index(source_hour, len(source), "source_hour")
+    target_hours = _validate_hour_index(target_hour, len(target), "target_hour")
+    source_counts = np.bincount(source_hours, minlength=24)
+    target_counts = np.bincount(target_hours, minlength=24)
+    if np.any(source_counts == 0) or np.any(target_counts == 0):
+        raise ValueError("both domains must include observations for all 24 hours")
+    source_profile = np.bincount(source_hours, weights=source, minlength=24) / source_counts
+    target_profile = np.bincount(target_hours, weights=target, minlength=24) / target_counts
     source_centered = source_profile - source_profile.mean()
     target_centered = target_profile - target_profile.mean()
     denominator = np.linalg.norm(source_centered) * np.linalg.norm(target_centered)
@@ -100,13 +163,24 @@ def mmd_rbf(
     return float(np.sqrt(max(mmd_squared, 0.0)))
 
 
-def peak_hour_overlap(source_load: np.ndarray, target_load: np.ndarray) -> float:
+def peak_hour_overlap(
+    source_load: np.ndarray,
+    target_load: np.ndarray,
+    source_hour=None,
+    target_hour=None,
+    source_day=None,
+    target_day=None,
+) -> float:
     source = _validate_load(source_load, "source_load")
     target = _validate_load(target_load, "target_load")
-    source_days = source[: len(source) // 24 * 24].reshape(-1, 24)
-    target_days = target[: len(target) // 24 * 24].reshape(-1, 24)
-    source_peaks = np.argmax(source_days, axis=1)
-    target_peaks = np.argmax(target_days, axis=1)
-    source_distribution = np.bincount(source_peaks, minlength=24) / len(source_peaks)
-    target_distribution = np.bincount(target_peaks, minlength=24) / len(target_peaks)
+    source_hours = _validate_hour_index(source_hour, len(source), "source_hour")
+    target_hours = _validate_hour_index(target_hour, len(target), "target_hour")
+    source_days = _validate_day_index(source_day, len(source), "source_day")
+    target_days = _validate_day_index(target_day, len(target), "target_day")
+    source_distribution = _daily_peak_distribution(
+        source, source_hours, source_days, "source_load"
+    )
+    target_distribution = _daily_peak_distribution(
+        target, target_hours, target_days, "target_load"
+    )
     return float(np.minimum(source_distribution, target_distribution).sum())
