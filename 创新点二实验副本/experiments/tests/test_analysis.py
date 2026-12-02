@@ -1,3 +1,5 @@
+import subprocess
+import sys
 import json
 import re
 import tempfile
@@ -66,6 +68,19 @@ def make_metrics():
 
 
 class AnalysisTests(unittest.TestCase):
+    def test_analyzer_script_help_works_from_copy_root(self):
+        script = Path(__file__).resolve().parents[1] / "analyze_quantile_mapping.py"
+        copy_root = script.parents[1]
+        result = subprocess.run(
+            [sys.executable, str(script), "--help"],
+            cwd=copy_root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--results-dir", result.stdout)
+
     def test_summary_has_one_row_per_task_model_condition(self):
         summary = summarize_metrics(make_metrics())
         self.assertEqual(len(summary), 2)
@@ -188,8 +203,11 @@ class AnalysisTests(unittest.TestCase):
             report_path = root / "report.md"
             write_report(results_dir, report_path)
             report = report_path.read_text(encoding="utf-8")
-            self.assertIn("Missing run combinations: 1", report)
-            self.assertIn("Forecast performance", report)
+            self.assertIn("缺少运行组合数：1", report)
+            self.assertIn("## 预测性能", report)
+            self.assertIn("每组 2 个随机种子", report)
+            self.assertNotIn("单种子 pilot", report)
+            self.assertLess(report.index("| t1 | 映射前"), report.index("| t1 | 映射后"))
             self.assertEqual(len(list(results_dir.glob("*_predictions.png"))), 2)
             for link in re.findall(r"\[[^\]]+\]\(([^)]+)\)", report):
                 self.assertTrue((report_path.parent / link).exists(), link)

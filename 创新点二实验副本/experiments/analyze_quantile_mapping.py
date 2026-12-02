@@ -2,6 +2,7 @@ import argparse
 import json
 import os
 import re
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -11,6 +12,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from scipy.stats import ttest_rel, wilcoxon
+
+COPY_ROOT = Path(__file__).resolve().parents[1]
+if str(COPY_ROOT) not in sys.path:
+    sys.path.insert(0, str(COPY_ROOT))
 
 from experiments.run_quantile_mapping import METRICS, MODEL_NAMES, TASKS
 
@@ -244,7 +249,7 @@ def _relative_link(path, output_path, label):
 
 def _render_diagnostics(diagnostics, tasks):
     lines = [
-        "| Task | Stage | Pearson daily profile | RBF MMD | Peak-hour overlap |",
+        "| 迁移任务 | 阶段 | 24 小时负荷 Pearson 相关 | RBF MMD | 峰值时段重合度 |",
         "|---|---|---:|---:|---:|",
     ]
     if diagnostics.empty:
@@ -252,9 +257,16 @@ def _render_diagnostics(diagnostics, tasks):
         return lines
     for task in tasks:
         task_rows = diagnostics[diagnostics["task"] == task]
-        for _, row in task_rows.sort_values("stage").iterrows():
+        stage_order = task_rows["stage"].map({"before": 0, "after": 1}).fillna(2)
+        task_rows = task_rows.assign(_stage_order=stage_order).sort_values(
+            ["_stage_order", "stage"]
+        )
+        for _, row in task_rows.iterrows():
+            stage = {"before": "映射前", "after": "映射后"}.get(
+                row["stage"], row["stage"]
+            )
             lines.append(
-                f"| {task} | {row['stage']} | "
+                f"| {task} | {stage} | "
                 f"{_format_number(row.get('pearson'))} | "
                 f"{_format_number(row.get('mmd_rbf'))} | "
                 f"{_format_number(row.get('peak_hour_overlap'))} |"
@@ -324,31 +336,31 @@ def write_report(results_dir, output_path):
         "",
         "## 本次实际运行配置",
         "",
-        f"- Tasks: {', '.join(tasks)}",
-        f"- Models: {', '.join(models)}",
-        f"- Conditions: {', '.join(conditions)}",
-        f"- Runs: {settings['runs']}; seeds: {expected_seeds[0]}–{expected_seeds[-1]}",
-        f"- Epochs: source={settings['source_epochs']}, target={settings['target_epochs']}",
-        f"- Device: {settings['device']}; batch limit: {settings['max_batches_per_epoch']}",
-        f"- Data row counts: `{json.dumps(config.get('data_rows', {}), ensure_ascii=False)}`",
+        f"- 迁移任务：{', '.join(tasks)}",
+        f"- 模型：{', '.join(models)}",
+        f"- 方法条件：{', '.join(conditions)}（minmax 为 Min-Max 基线，quantile 为分位数映射）",
+        f"- 每组 {settings['runs']} 个随机种子：{expected_seeds[0]}–{expected_seeds[-1]}",
+        f"- 训练轮数：源域预训练 {settings['source_epochs']} 轮；目标域微调 {settings['target_epochs']} 轮",
+        f"- 设备：{settings['device']}；每轮批次数限制：{settings['max_batches_per_epoch']}",
+        f"- 数据行数：`{json.dumps(config.get('data_rows', {}), ensure_ascii=False)}`",
         "",
         "## 运行完整性",
         "",
-        f"- Expected run combinations: {len(expected_keys)}",
-        f"- Completed run combinations: {len(actual_keys)}",
-        f"- Missing run combinations: {len(missing_keys)}",
-        f"- Failed run records: {len(failed_runs)}"
+        f"- 预期运行组合数：{len(expected_keys)}",
+        f"- 已完成运行组合数：{len(actual_keys)}",
+        f"- 缺少运行组合数：{len(missing_keys)}",
+        f"- 失败记录数：{len(failed_runs)}"
         + (
-            " (details in `failed_runs.csv`)."
+            "（详情见 `failed_runs.csv`。）"
             if not failed_runs.empty
-            else " (the runner stops and raises on the first failure)."
+            else "（runner 遇到失败会立即停止并报错。）"
         ),
     ]
     if missing_keys:
-        lines.extend(["", "Missing combinations (up to 30 shown):", ""])
+        lines.extend(["", "缺少的运行组合（最多列出 30 项）：", ""])
         lines.extend(
             [
-                "| Task | Model | Condition | Seed |",
+                "| 迁移任务 | 模型 | 方法 | 种子 |",
                 "|---|---|---|---:|",
             ]
         )
@@ -362,23 +374,23 @@ def write_report(results_dir, output_path):
     lines.extend(
         [
             "",
-            "## Forecast performance",
+            "## 预测性能",
             "",
-            "Each cell reports Min-Max and quantile mean ± sample standard deviation. "
-            "MAE/RMSE use physical load units; MAPE is percent; R² is dimensionless.",
+            "每个单元格依次列出 Min-Max 基线和分位数映射的均值 ± 样本标准差。"
+            "MAE/RMSE 使用负荷物理单位；MAPE 为百分比；R² 无量纲。",
             "",
         ]
     )
     for task in tasks:
         lines.extend([f"### {task}", ""])
-        lines.append("| Metric | " + " | ".join(models) + " |")
+        lines.append("| 指标 | " + " | ".join(models) + " |")
         lines.append("|---|" + "---:|" * len(models))
         for metric in METRICS:
             cells = []
             for model in models:
                 values = []
                 for condition in (baseline, candidate):
-                    label = "Min-Max" if condition == baseline else "Quantile"
+                    label = "Min-Max 基线" if condition == baseline else "分位数映射"
                     if condition in conditions:
                         value = _summary_cell(
                             summary, task, model, condition, metric
@@ -392,13 +404,12 @@ def write_report(results_dir, output_path):
 
     lines.extend(
         [
-            "## Paired statistical tests",
+            "## 配对统计检验",
             "",
-            "Tests pair rows by task, model, and seed, never by file order. "
-            "P-values are not calculated with fewer than two complete pairs; "
-            "interpretation depends on the number of completed seeds.",
+            "按照迁移任务、模型和种子配对，不依赖 CSV 行顺序。"
+            "完整配对少于 2 组时不计算 p 值；应结合种子数量谨慎解释统计检验结果。",
             "",
-            "| Task | Model | Metric | Paired n | Missing pair seeds | t-test p | Wilcoxon p |",
+            "| 迁移任务 | 模型 | 指标 | 配对数 | 缺失配对种子 | 配对 t 检验 p 值 | Wilcoxon 检验 p 值 |",
             "|---|---|---|---:|---|---:|---:|",
         ]
     )
@@ -416,38 +427,38 @@ def write_report(results_dir, output_path):
     lines.extend(
         [
             "",
-            "## Limitations",
+            "## 结果解读注意事项",
             "",
-            "- Results describe only the completed runs listed above; missing combinations are not imputed.",
-            "- A one-seed pilot has no meaningful across-seed standard deviation or inferential power.",
-            "- Distribution diagnostics describe training-prefix similarity and do not establish forecasting improvement.",
-            "- The reported comparisons do not adjust p-values for multiple testing.",
+            "- 结果仅描述已完成的运行；缺失组合不进行估算或填补。",
+            f"- 每组 {settings['runs']} 个随机种子，跨种子标准差和统计检验的把握度有限，应谨慎解释 p 值。",
+            "- 分布诊断反映训练前缀的域间相似度，不等同于预测性能提升。",
+            "- 本报告未对多重比较进行 p 值校正。",
             "",
-            "## Artifacts",
+            "## 结果文件",
             "",
         ]
     )
     artifacts = [
-        (config_path, "Run configuration"),
-        (results_dir / "raw_metrics.csv", "Raw forecast metrics"),
-        (summary_path, "Metric summary"),
-        (comparisons_path, "Paired tests CSV"),
-        (results_dir / "domain_diagnostics.csv", "Domain diagnostics"),
-        (results_dir / "transform_metadata.csv", "Transform metadata"),
-        (results_dir / "loss_curves_raw.csv", "Training loss records"),
-        (results_dir / "prediction_series.csv", "Per-run predictions"),
-        (results_dir / "failed_runs.csv", "Failed run records"),
+        (config_path, "运行配置"),
+        (results_dir / "raw_metrics.csv", "逐次预测指标"),
+        (summary_path, "指标汇总"),
+        (comparisons_path, "配对检验结果"),
+        (results_dir / "domain_diagnostics.csv", "域分布诊断"),
+        (results_dir / "transform_metadata.csv", "转换器拟合信息"),
+        (results_dir / "loss_curves_raw.csv", "训练损失记录"),
+        (results_dir / "prediction_series.csv", "逐次预测序列"),
+        (results_dir / "failed_runs.csv", "失败运行记录"),
     ]
     for path, label in artifacts:
         if path.is_file():
             lines.append(f"- {_relative_link(path, output_path, label)}")
     for path in prediction_paths:
         lines.append(
-            f"- {_relative_link(path, output_path, path.stem + ' prediction plot')}"
+            f"- {_relative_link(path, output_path, path.stem + ' 预测曲线')}"
         )
     for path in sorted(results_dir.glob("*_quantile_load_distribution.png")):
         lines.append(
-            f"- {_relative_link(path, output_path, path.stem + ' distribution plot')}"
+            f"- {_relative_link(path, output_path, path.stem + ' 负荷分布图')}"
         )
 
     output_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
