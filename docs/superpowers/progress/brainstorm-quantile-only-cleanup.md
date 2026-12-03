@@ -8,5 +8,5 @@
 - [x] Write and self-review the cleanup design.
 - [x] Ask user to review the written design.
 - [x] Create and self-review the implementation plan after design review.
-- [ ] Replace generated mixed-method deliverables with quantile-only artifacts.
-- [ ] Verify preservation of original materials, source hashes, tests, and report links.
+- [x] Replace generated mixed-method deliverables with quantile-only artifacts.
+- [x] Verify preservation of original materials, source hashes, tests, and report links.

@@ -29,7 +29,7 @@ Original tracked repository content and `Cache_-40f0695da884f42c.jpg` are out of
 - Read only: `C:\Users\nbplus\Desktop\电力负荷预测任务中迁移学习类型研究\实验代码\typical_models.py`
 - Read only: `C:\Users\nbplus\Desktop\电力负荷预测任务中迁移学习类型研究\Cache_-40f0695da884f42c.jpg`
 
-- [ ] **Step 1: Confirm generated targets are still the reviewed untracked artifacts**
+- [x] **Step 1: Confirm generated targets are still the reviewed untracked artifacts**
 
 Run:
 
@@ -39,9 +39,9 @@ git -C $root status --short
 git -C $root ls-files --error-unmatch -- '创新点二实验副本' '创新点二实验结果汇总.md'
 ```
 
-Expected: the first command shows the two targets as untracked; the second reports that they are not tracked. Stop if either target is tracked or the status shows unexpected edits inside them.
+Expected: the first command shows the two targets as untracked; the second reports that they are not tracked. Record the full status output as the baseline, including the already-existing untracked screenshot and `docs/superpowers/` folders. Stop if either target is tracked or the status shows unexpected edits inside them.
 
-- [ ] **Step 2: Record source hashes and screenshot presence**
+- [x] **Step 2: Record source hashes and screenshot presence**
 
 Run:
 
@@ -72,7 +72,7 @@ Expected: hashes equal `1FB8B32EC9B07D801F94E5572DFDFCD0377376987CC563A17A185CEA
   - `创新点二实验副本\实验代码\` containing only the dependencies listed below
   - `创新点二分位数映射实验结果.md`
 
-- [ ] **Step 1: Create an empty staging directory**
+- [x] **Step 1: Create an empty staging directory**
 
 Run:
 
@@ -84,7 +84,7 @@ New-Item -ItemType Directory -Path $stage | Out-Null
 
 Expected: one empty staging directory is created. Do not reuse or clear an existing path.
 
-- [ ] **Step 2: Copy only the committed quantile experiment files and report**
+- [x] **Step 2: Copy only the committed quantile experiment files and report**
 
 Set `$source` to:
 
@@ -96,7 +96,7 @@ Create staging subdirectories and copy only the paths in the file list above fro
 
 Expected: the staged experiment folder has exactly six top-level experiment files and five test files; the staged results folder contains the full committed formal five-seed outputs.
 
-- [ ] **Step 3: Copy only model and data dependencies**
+- [x] **Step 3: Copy only model and data dependencies**
 
 Under staged `创新点二实验副本\实验代码`, copy these exact files from the canonical worktree copy:
 
@@ -127,7 +127,7 @@ Expected: no per-task prediction scripts, unrelated model files, data caches, `.
 **Files:**
 - Verify: staged package and staged report only.
 
-- [ ] **Step 1: Run the focused suite from the staging copy**
+- [x] **Step 1: Run the focused suite from the staging copy**
 
 Run:
 
@@ -139,7 +139,7 @@ Set-Location $stageCopy
 
 Expected: all 31 tests pass. If imports fail, do not delete the desktop copy; correct the dependency allowlist and repeat the staging verification.
 
-- [ ] **Step 2: Verify formal result counts and report links in staging**
+- [x] **Step 2: Verify formal result counts and report links in staging**
 
 Check `raw_metrics.csv` has 210 rows, `loss_curves_raw.csv` has 42,000 rows, and `prediction_series.csv` has 151,200 rows. Confirm there are 210 unique task/model/condition/seed keys, 42 groups, five seeds per group, and finite MAE/MAPE/RMSE/R² values. Resolve every relative Markdown link from the staging root; expected missing links: zero.
 
@@ -150,15 +150,15 @@ Check `raw_metrics.csv` has 210 rows, `loss_curves_raw.csv` has 42,000 rows, and
 - Create: `C:\Users\nbplus\Desktop\电力负荷预测任务中迁移学习类型研究\创新点二分位数映射实验结果.md`
 - Remove: `C:\Users\nbplus\Desktop\电力负荷预测任务中迁移学习类型研究\创新点二实验结果汇总.md`
 
-- [ ] **Step 1: Recheck the exact deletion targets immediately before removal**
+- [x] **Step 1: Recheck the exact deletion targets immediately before removal**
 
 Verify both targets resolve exactly to the desktop repository root, are still untracked, and contain only the reviewed generated copy and mixed-method report. Do not use wildcard paths. Stop if either target has become tracked or contains newly added user material.
 
-- [ ] **Step 2: Remove only the reviewed generated copy and mixed summary**
+- [x] **Step 2: Remove only the reviewed generated copy and mixed summary**
 
 After the staged package has passed Task 3, remove only the exact paths `...\创新点二实验副本` and `...\创新点二实验结果汇总.md`. Do not touch sibling directories or files.
 
-- [ ] **Step 3: Install the staged quantile-only copy and report**
+- [x] **Step 3: Install the staged quantile-only copy and report**
 
 Copy staged `创新点二实验副本\` and `创新点二分位数映射实验结果.md` into the desktop repository root. Preserve the staged directory structure so the report's relative links to `创新点二实验副本/results/quantile_mapping_formal_3seeds/` resolve.
 
@@ -170,7 +170,7 @@ Expected: the root contains the quantile-only report and package; the mixed-meth
 - Verify: desktop repository package, report, and preserved original materials.
 - Remove: session staging directory only after all checks pass.
 
-- [ ] **Step 1: Run tests and validate outputs from the installed copy**
+- [x] **Step 1: Run tests and validate outputs from the installed copy**
 
 Run the same `unittest discover` command from:
 
@@ -180,11 +180,11 @@ C:\Users\nbplus\Desktop\电力负荷预测任务中迁移学习类型研究\创�
 
 Expected: 31 tests pass; the 210/42/5, 42,000, and 151,200 record assertions pass; all Markdown links resolve.
 
-- [ ] **Step 2: Verify original materials remain unchanged**
+- [x] **Step 2: Verify original materials remain unchanged**
 
-Recompute both source hashes and compare them to the values from Task 1. Confirm `Cache_-40f0695da884f42c.jpg` still exists. Run `git status --short` and confirm there are no modified/deleted tracked files; only intended new quantile deliverables remain untracked.
+Recompute both source hashes and compare them to the values from Task 1. Confirm `Cache_-40f0695da884f42c.jpg` still exists. Run `git status --short` and confirm there are no modified/deleted tracked files; the pre-existing untracked items remain, the old mixed-method targets are gone, and the quantile-only package and report are present.
 
-- [ ] **Step 3: Remove the exact staging directory**
+- [x] **Step 3: Remove the exact staging directory**
 
 After all checks pass, remove only:
 
