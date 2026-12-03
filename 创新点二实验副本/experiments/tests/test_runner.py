@@ -1,3 +1,4 @@
+import json
 import subprocess
 import sys
 import tempfile
@@ -14,6 +15,7 @@ from experiments.run_quantile_mapping import (
     prepare_task_data,
     run_experiments,
     run_one,
+    _write_or_validate_config,
 )
 
 
@@ -30,6 +32,48 @@ def make_values(rows, offset):
 
 
 class RunnerPreparationTests(unittest.TestCase):
+    def test_resume_allows_only_increasing_run_count(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            results_dir = Path(temporary_directory)
+            settings = {
+                "runs": 3,
+                "seed_base": 20261016,
+                "source_epochs": 100,
+                "target_epochs": 100,
+            }
+            domain_modes = {
+                "task": {"source": "csv_timestamp", "target": "csv_timestamp"}
+            }
+            data_rows = {"task": {"source": 1000, "target": 894}}
+            _write_or_validate_config(
+                results_dir, settings, domain_modes, data_rows, resume=False
+            )
+
+            extended = {**settings, "runs": 5}
+            _write_or_validate_config(
+                results_dir, extended, domain_modes, data_rows, resume=True
+            )
+            saved = json.loads(
+                (results_dir / "run_config.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(saved["settings"]["runs"], 5)
+
+            reduced = {**extended, "runs": 3}
+            with self.assertRaisesRegex(
+                ValueError, "cannot reduce the configured run count"
+            ):
+                _write_or_validate_config(
+                    results_dir, reduced, domain_modes, data_rows, resume=True
+                )
+
+            changed = {**extended, "target_epochs": 99}
+            with self.assertRaisesRegex(
+                ValueError, "configuration mismatch for settings"
+            ):
+                _write_or_validate_config(
+                    results_dir, changed, domain_modes, data_rows, resume=True
+                )
+
     def test_runner_script_help_works_from_copy_root(self):
         script = Path(__file__).resolve().parents[1] / "run_quantile_mapping.py"
         copy_root = script.parents[1]
@@ -171,8 +215,6 @@ class RunnerPreparationTests(unittest.TestCase):
                     "1",
                     "--target-epochs",
                     "1",
-                    "--max-batches-per-epoch",
-                    "1",
                     "--device",
                     "cpu",
                 ]
@@ -192,9 +234,10 @@ class RunnerPreparationTests(unittest.TestCase):
             )
             self.assertEqual(set(diagnostics["stage"]), {"before", "after"})
             self.assertEqual(len(predictions), 720)
-            self.assertEqual(
-                len(pd.read_csv(results_dir / "loss_curves_raw.csv")), 2
+            losses_before_resume = pd.read_csv(
+                results_dir / "loss_curves_raw.csv"
             )
+            self.assertGreater(len(losses_before_resume), 0)
             self.assertTrue(
                 list(results_dir.glob("*quantile_load_distribution.png"))
             )
@@ -205,8 +248,31 @@ class RunnerPreparationTests(unittest.TestCase):
             self.assertEqual(len(predictions), 720)
             self.assertEqual(len(pd.read_csv(results_dir / "raw_metrics.csv")), 1)
             self.assertEqual(
-                len(pd.read_csv(results_dir / "loss_curves_raw.csv")), 2
+                len(pd.read_csv(results_dir / "loss_curves_raw.csv")),
+                len(losses_before_resume),
             )
+            original_seed = int(metrics.iloc[0]["seed"])
+            args.runs = 2
+            run_experiments(args)
+            metrics = pd.read_csv(results_dir / "raw_metrics.csv")
+            self.assertEqual(len(metrics), 2)
+            self.assertEqual(metrics["seed"].nunique(), 2)
+            self.assertEqual(int((metrics["seed"] == original_seed).sum()), 1)
+            self.assertEqual(
+                set(metrics["seed"]), {args.seed_base, args.seed_base + 1}
+            )
+            losses = pd.read_csv(results_dir / "loss_curves_raw.csv")
+            self.assertEqual(len(losses), 2 * len(losses_before_resume))
+            self.assertEqual(
+                losses.groupby(["task", "model", "condition", "seed"]).size().nunique(),
+                1,
+            )
+            predictions = pd.read_csv(results_dir / "prediction_series.csv")
+            self.assertEqual(len(predictions), 1440)
+            saved = json.loads(
+                (results_dir / "run_config.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(saved["settings"]["runs"], 2)
 
 
 if __name__ == "__main__":

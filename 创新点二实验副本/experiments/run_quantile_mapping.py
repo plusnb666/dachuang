@@ -689,7 +689,30 @@ def _write_or_validate_config(results_dir, settings, domain_modes, data_rows, re
         if not config_path.is_file():
             raise FileNotFoundError("--resume requires an existing run_config.json")
         previous = json.loads(config_path.read_text(encoding="utf-8"))
-        for key in ("settings", "time_mark_sources", "data_rows"):
+        previous_settings = previous.get("settings")
+        if not isinstance(previous_settings, dict):
+            raise ValueError("resume configuration is missing settings")
+        previous_runs = previous_settings.get("runs")
+        requested_runs = settings.get("runs")
+        if (
+            isinstance(previous_runs, bool)
+            or not isinstance(previous_runs, int)
+            or isinstance(requested_runs, bool)
+            or not isinstance(requested_runs, int)
+        ):
+            raise ValueError("resume run counts must be integers")
+        if requested_runs < previous_runs:
+            raise ValueError("resume cannot reduce the configured run count")
+
+        old_comparable = {
+            key: value for key, value in previous_settings.items() if key != "runs"
+        }
+        new_comparable = {
+            key: value for key, value in settings.items() if key != "runs"
+        }
+        if old_comparable != new_comparable:
+            raise ValueError("--resume configuration mismatch for settings")
+        for key in ("time_mark_sources", "data_rows"):
             if previous.get(key) != config[key]:
                 raise ValueError(f"--resume configuration mismatch for {key}")
     config_path.write_text(

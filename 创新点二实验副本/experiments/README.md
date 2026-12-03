@@ -118,6 +118,21 @@
 指标、损失、预测记录；不完整记录会被清理并重跑。结果目录包含原始指标、
 训练损失、逐时预测、转换器拟合范围、分布诊断、分布图和 `run_config.json`。
 
+若要在已有结果上追加随机种子，保留原来的 `--seed-base` 和所有训练设置，
+只增加 `--runs` 并添加 `--resume`。程序只运行新增种子，不会重复已完成的运行；
+减少运行次数或更改其他配置仍会报错。例如，将本项目的 3 个种子扩展到 5 个：
+
+```powershell
+& "C:\Users\nbplus\miniconda3\envs\transfer-power\python.exe" `
+  .\experiments\run_quantile_mapping.py `
+  --results-dir results\quantile_mapping_formal_3seeds `
+  --runs 5 `
+  --source-epochs 100 `
+  --target-epochs 100 `
+  --device cuda `
+  --resume
+```
+
 实验完成后生成汇总表、配对检验、跨种子预测图和根目录 Markdown 报告：
 
 ```powershell
