@@ -1,0 +1,12 @@
+# Brainstorming Progress: Quantile-Mapping-Only Cleanup
+
+## Checklist
+
+- [x] Inspect desktop repository contents, generated copies, current quantile results, and worktree history.
+- [x] Clarify cleanup scope and handling of mixed-method copy/report.
+- [x] Compare cleanup approaches and obtain approval for in-place replacement.
+- [x] Write and self-review the cleanup design.
+- [ ] Ask user to review the written design.
+- [ ] Create an implementation plan after design review.
+- [ ] Replace generated mixed-method deliverables with quantile-only artifacts.
+- [ ] Verify preservation of original materials, source hashes, tests, and report links.
