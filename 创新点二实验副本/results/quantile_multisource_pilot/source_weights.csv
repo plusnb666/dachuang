@@ -1,0 +1,13 @@
+condition,metric,source_task,score,weight,source_windows
+quantile_equal,,panama2tetouan_region1,,0.3333333333333333,15805
+quantile_equal,,region2_2_region1,,0.3333333333333333,7857
+quantile_equal,,region3_2_region1,,0.3333333333333333,7857
+quantile_pearson,pearson,panama2tetouan_region1,0.5840883512356673,0.2425995152737745,15805
+quantile_pearson,pearson,region2_2_region1,0.9485020963457189,0.39395777765954354,7857
+quantile_pearson,pearson,region3_2_region1,0.8750332880906383,0.3634427070666821,7857
+quantile_mmd_rbf,mmd_rbf,panama2tetouan_region1,0.16012247830769563,0.14433910264658834,15805
+quantile_mmd_rbf,mmd_rbf,region2_2_region1,0.05555508485196192,0.41601830286597774,7857
+quantile_mmd_rbf,mmd_rbf,region3_2_region1,0.05256981959719162,0.4396425944874339,7857
+quantile_peak_hour_overlap,peak_hour_overlap,panama2tetouan_region1,0.0776255707762557,0.11363218249831361,15805
+quantile_peak_hour_overlap,peak_hour_overlap,region2_2_region1,0.382262996941896,0.5595756423621758,7857
+quantile_peak_hour_overlap,peak_hour_overlap,region3_2_region1,0.22324159021406728,0.32679217513951064,7857

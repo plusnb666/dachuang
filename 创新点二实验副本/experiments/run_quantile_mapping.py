@@ -479,6 +479,7 @@ def run_one(
     learning_rate,
     device,
     max_batches_per_epoch=None,
+    source_sampler=None,
 ):
     device = torch.device(device)
     seed_everything(seed)
@@ -491,7 +492,8 @@ def run_one(
     source_loader = DataLoader(
         prepared.source_train,
         batch_size=source_batch_size,
-        shuffle=True,
+        shuffle=source_sampler is None,
+        sampler=source_sampler,
         generator=source_generator,
     )
     target_loader = DataLoader(

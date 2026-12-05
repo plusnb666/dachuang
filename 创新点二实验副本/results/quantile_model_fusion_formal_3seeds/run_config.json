@@ -1,0 +1,112 @@
+{
+  "fusion_level": "model",
+  "normalization": "quantile",
+  "diagnostic_stage": "after",
+  "settings": {
+    "tasks": [
+      "panama2tetouan_region1",
+      "region2_2_region1",
+      "region3_2_region1"
+    ],
+    "models": [
+      "CNN",
+      "GRU",
+      "LSTM",
+      "TCN",
+      "Transformer",
+      "Informer",
+      "CNN-LSTM"
+    ],
+    "conditions": [
+      "minmax",
+      "quantile"
+    ],
+    "runs": 5,
+    "source_epochs": 100,
+    "target_epochs": 100,
+    "running_days": 7,
+    "testing_days": 30,
+    "sequence_length": 5,
+    "source_batch_size": 32,
+    "target_batch_size": 16,
+    "learning_rate": 0.001,
+    "seed_base": 20261016,
+    "max_batches_per_epoch": null,
+    "device": "cuda"
+  },
+  "weight_formulas": {
+    "pearson": "max(r, 0) normalized to sum to one",
+    "mmd_rbf": "1 / (distance + 1e-8) normalized to sum to one",
+    "peak_hour_overlap": "overlap normalized to sum to one",
+    "equal": "1 / number of sources"
+  },
+  "source_config": {
+    "settings": {
+      "tasks": [
+        "panama2tetouan_region1",
+        "region2_2_region1",
+        "region3_2_region1"
+      ],
+      "models": [
+        "CNN",
+        "GRU",
+        "LSTM",
+        "TCN",
+        "Transformer",
+        "Informer",
+        "CNN-LSTM"
+      ],
+      "conditions": [
+        "minmax",
+        "quantile"
+      ],
+      "runs": 5,
+      "source_epochs": 100,
+      "target_epochs": 100,
+      "running_days": 7,
+      "testing_days": 30,
+      "sequence_length": 5,
+      "source_batch_size": 32,
+      "target_batch_size": 16,
+      "learning_rate": 0.001,
+      "seed_base": 20261016,
+      "max_batches_per_epoch": null,
+      "device": "cuda"
+    },
+    "time_mark_sources": {
+      "panama2tetouan_region1": {
+        "source": "csv_timestamp",
+        "target": "csv_timestamp"
+      },
+      "region2_2_region1": {
+        "source": "csv_timestamp",
+        "target": "csv_timestamp"
+      },
+      "region3_2_region1": {
+        "source": "csv_timestamp",
+        "target": "csv_timestamp"
+      }
+    },
+    "data_rows": {
+      "panama2tetouan_region1": {
+        "source": 17567,
+        "target": 8736
+      },
+      "region2_2_region1": {
+        "source": 8736,
+        "target": 8736
+      },
+      "region3_2_region1": {
+        "source": 8736,
+        "target": 8736
+      }
+    },
+    "quantile_transform": {
+      "requested_n_quantiles": 1000,
+      "output_distribution": "uniform",
+      "random_state": 0,
+      "target_standard_scaler": "fit on target training rows only"
+    },
+    "mape": "percent; labels with absolute value <= 1e-8 are excluded"
+  }
+}

@@ -1,0 +1,9 @@
+task,model,condition,seed,phase,epoch,loss
+multisource_to_tetouan_region1,LSTM,quantile_equal,20261016,source,1,0.8967904448509216
+multisource_to_tetouan_region1,LSTM,quantile_equal,20261016,target,1,0.7623848915100098
+multisource_to_tetouan_region1,LSTM,quantile_pearson,20261016,source,1,0.8229511380195618
+multisource_to_tetouan_region1,LSTM,quantile_pearson,20261016,target,1,0.7623138427734375
+multisource_to_tetouan_region1,LSTM,quantile_mmd_rbf,20261016,source,1,0.9832228422164917
+multisource_to_tetouan_region1,LSTM,quantile_mmd_rbf,20261016,target,1,0.7610174417495728
+multisource_to_tetouan_region1,LSTM,quantile_peak_hour_overlap,20261016,source,1,0.9642062187194824
+multisource_to_tetouan_region1,LSTM,quantile_peak_hour_overlap,20261016,target,1,0.7614848613739014

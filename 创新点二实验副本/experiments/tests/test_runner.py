@@ -7,6 +7,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import torch
+from torch.utils.data import WeightedRandomSampler
 
 from experiments.run_quantile_mapping import (
     DomainData,
@@ -193,6 +195,41 @@ class RunnerPreparationTests(unittest.TestCase):
         self.assertTrue(
             all(np.isfinite(metric_row[name]) for name in ("MAE", "MAPE", "RMSE", "R2"))
         )
+        self.assertEqual({row["phase"] for row in loss_rows}, {"source", "target"})
+        self.assertEqual(len(prediction_rows), 720)
+
+    def test_one_run_accepts_a_weighted_source_sampler(self):
+        prepared = prepare_task_data(
+            source_values=make_values(2000, 100.0),
+            target_values=make_values(894, 1000.0),
+            method="quantile",
+            sequence_length=5,
+            running_days=7,
+            testing_days=30,
+        )
+        sampler = WeightedRandomSampler(
+            torch.ones(len(prepared.source_train), dtype=torch.double),
+            num_samples=len(prepared.source_train),
+            replacement=True,
+        )
+
+        metric_row, loss_rows, prediction_rows = run_one(
+            prepared=prepared,
+            task="synthetic",
+            model_name="LSTM",
+            condition="quantile_weighted",
+            seed=42,
+            source_epochs=1,
+            target_epochs=1,
+            source_batch_size=32,
+            target_batch_size=16,
+            learning_rate=0.001,
+            device="cpu",
+            max_batches_per_epoch=1,
+            source_sampler=sampler,
+        )
+
+        self.assertTrue(np.isfinite(metric_row["MAE"]))
         self.assertEqual({row["phase"] for row in loss_rows}, {"source", "target"})
         self.assertEqual(len(prediction_rows), 720)
 

@@ -1,0 +1,49 @@
+{
+  "settings": {
+    "task": "multisource_to_tetouan_region1",
+    "source_tasks": [
+      "panama2tetouan_region1",
+      "region2_2_region1",
+      "region3_2_region1"
+    ],
+    "models": [
+      "LSTM"
+    ],
+    "conditions": [
+      "quantile_equal",
+      "quantile_pearson",
+      "quantile_mmd_rbf",
+      "quantile_peak_hour_overlap"
+    ],
+    "runs": 1,
+    "source_epochs": 1,
+    "target_epochs": 1,
+    "running_days": 7,
+    "testing_days": 30,
+    "sequence_length": 5,
+    "source_batch_size": 32,
+    "target_batch_size": 16,
+    "learning_rate": 0.001,
+    "seed_base": 20261016,
+    "max_batches_per_epoch": 1,
+    "device": "cpu"
+  },
+  "source_rows": {
+    "panama2tetouan_region1": 17567,
+    "region2_2_region1": 8736,
+    "region3_2_region1": 8736
+  },
+  "target_rows": 8736,
+  "target_test_timestamps": [
+    "2017-12-01T00:00:00",
+    "2017-12-30T23:00:00"
+  ],
+  "diagnostic_boundary": "source first 90%; target first running_days*24 + sequence_length rows in the selected window; target test rows excluded",
+  "weight_formulas": {
+    "equal": "1 / number of sources",
+    "pearson": "max(r, 0) normalized to sum to one",
+    "mmd_rbf": "1 / (distance + 1e-8) normalized to sum to one",
+    "peak_hour_overlap": "overlap normalized to sum to one"
+  },
+  "source_sample_policy": "replacement sampling; each source contributes its configured total probability mass; num_samples equals total source windows per epoch"
+}
