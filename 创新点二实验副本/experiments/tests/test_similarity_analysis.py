@@ -3,11 +3,13 @@ import re
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import pandas as pd
 
 from experiments.analyze_quantile_similarity_fusion import (
     compare_fusion_methods,
+    main as analyze_fusion_cli,
     summarize_fusion_metrics,
     write_report,
 )
@@ -38,6 +40,28 @@ def make_fusion_metrics():
 
 
 class SimilarityFusionAnalysisTests(unittest.TestCase):
+    @patch("experiments.analyze_quantile_similarity_fusion.write_report")
+    def test_cli_defaults_to_formal_fusion_directories(self, write_report_mock):
+        output_path = Path(tempfile.gettempdir()) / "fusion_report.md"
+        write_report_mock.return_value = output_path
+
+        analyze_fusion_cli(["--output", str(output_path)])
+
+        input_path, model_path, data_path, _ = write_report_mock.call_args.args
+        results_dir = Path(__file__).resolve().parents[2] / "results"
+        self.assertEqual(
+            input_path,
+            (results_dir / "quantile_fusion_source_inputs_5seeds").resolve(),
+        )
+        self.assertEqual(
+            model_path,
+            (results_dir / "quantile_model_fusion_formal_5seeds").resolve(),
+        )
+        self.assertEqual(
+            data_path,
+            (results_dir / "quantile_multisource_formal_5seeds").resolve(),
+        )
+
     def test_summary_has_one_row_per_model_and_fusion_method(self):
         summary = summarize_fusion_metrics(make_fusion_metrics(), "model-level")
 
@@ -125,6 +149,28 @@ class SimilarityFusionAnalysisTests(unittest.TestCase):
             self.assertTrue((root / "fusion_paired_tests.csv").is_file())
             for link in re.findall(r"\[[^\]]+\]\(([^)]+)\)", report):
                 self.assertTrue((report_path.parent / link).exists(), link)
+
+            formal_config = json.loads(
+                (data_dir / "run_config.json").read_text(encoding="utf-8")
+            )
+            formal_config["settings"].update(
+                {
+                    "runs": 5,
+                    "source_epochs": 100,
+                    "target_epochs": 100,
+                    "max_batches_per_epoch": None,
+                }
+            )
+            (data_dir / "run_config.json").write_text(
+                json.dumps(formal_config), encoding="utf-8"
+            )
+            formal_report_path = root / "formal_report.md"
+            write_report(single_dir, model_dir, data_dir, formal_report_path)
+
+            formal_report = formal_report_path.read_text(encoding="utf-8")
+            self.assertIn("当前结果类型：正式训练", formal_report)
+            self.assertIn("数据级结果来自正式多种子训练（5 个种子）", formal_report)
+            self.assertNotIn("pilot 结果仅用于流程验证", formal_report)
 
 
 if __name__ == "__main__":

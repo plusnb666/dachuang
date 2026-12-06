@@ -12,11 +12,11 @@
 
 ## 数据级训练状态
 
-- 当前结果类型：pilot（每阶段每轮批次数受限，不能作为正式结果）
-- 模型：LSTM
-- 配置种子数：1
-- 每阶段轮数：1 / 1
-- 设备：cpu；每轮批次数限制：1
+- 当前结果类型：正式训练
+- 模型：CNN, GRU, LSTM, TCN, Transformer, Informer, CNN-LSTM
+- 配置种子数：5
+- 每阶段轮数：100 / 100
+- 设备：cuda；每轮批次数限制：None
 
 ## 单源分位数映射对照
 
@@ -83,14 +83,38 @@
 
 ## 融合性能汇总
 
-每项依次给出 MAE 均值±SD 和 RMSE 均值±SD；数据级 pilot 结果仅用于流程验证。
+每项依次给出 MAE 均值±SD 和 RMSE 均值±SD；数据级结果来自正式多种子训练（5 个种子）。
 
 | 融合层级 | 模型 | 方法 | 种子数 | MAE 均值±SD | RMSE 均值±SD |
 |---|---|---|---:|---:|---:|
-| data-level | LSTM | 等权 | 1 | 5145.0654 ± —; 6119.7382 ± — |
-| data-level | LSTM | MMD 加权 | 1 | 5135.3994 ± —; 6102.6538 ± — |
-| data-level | LSTM | 峰值重合度加权 | 1 | 5141.8647 ± —; 6097.7347 ± — |
-| data-level | LSTM | Pearson 加权 | 1 | 5142.8838 ± —; 6098.8615 ± — |
+| data-level | CNN | 等权 | 5 | 1261.8791 ± 22.2677; 1795.9952 ± 42.2727 |
+| data-level | CNN | MMD 加权 | 5 | 1266.8401 ± 48.1513; 1845.1498 ± 68.7159 |
+| data-level | CNN | 峰值重合度加权 | 5 | 1353.4483 ± 83.4189; 1963.7210 ± 114.2772 |
+| data-level | CNN | Pearson 加权 | 5 | 1255.6803 ± 33.8447; 1816.1027 ± 57.4724 |
+| data-level | CNN-LSTM | 等权 | 5 | 1020.7710 ± 43.4519; 1438.5599 ± 74.1876 |
+| data-level | CNN-LSTM | MMD 加权 | 5 | 1005.0093 ± 48.4809; 1406.6557 ± 78.4826 |
+| data-level | CNN-LSTM | 峰值重合度加权 | 5 | 978.2667 ± 26.6626; 1375.0148 ± 36.3324 |
+| data-level | CNN-LSTM | Pearson 加权 | 5 | 1036.0999 ± 20.6702; 1447.2702 ± 34.4349 |
+| data-level | GRU | 等权 | 5 | 1057.1838 ± 65.3850; 1462.2712 ± 60.4866 |
+| data-level | GRU | MMD 加权 | 5 | 970.8154 ± 44.7132; 1383.3548 ± 73.8695 |
+| data-level | GRU | 峰值重合度加权 | 5 | 1008.6835 ± 46.6177; 1431.0172 ± 45.9210 |
+| data-level | GRU | Pearson 加权 | 5 | 1009.5728 ± 6.9562; 1421.6032 ± 30.4607 |
+| data-level | Informer | 等权 | 5 | 751.1752 ± 30.4284; 1040.2609 ± 56.5106 |
+| data-level | Informer | MMD 加权 | 5 | 774.1863 ± 47.5831; 1065.8366 ± 80.2165 |
+| data-level | Informer | 峰值重合度加权 | 5 | 740.3716 ± 30.1950; 1014.3189 ± 47.9451 |
+| data-level | Informer | Pearson 加权 | 5 | 759.5708 ± 19.4911; 1034.8486 ± 28.3477 |
+| data-level | LSTM | 等权 | 5 | 1000.4841 ± 69.0627; 1398.8173 ± 96.5756 |
+| data-level | LSTM | MMD 加权 | 5 | 970.4498 ± 59.5142; 1349.5795 ± 77.7217 |
+| data-level | LSTM | 峰值重合度加权 | 5 | 971.5119 ± 30.1105; 1373.9295 ± 50.4211 |
+| data-level | LSTM | Pearson 加权 | 5 | 957.9456 ± 35.8954; 1371.7194 ± 42.8797 |
+| data-level | TCN | 等权 | 5 | 1127.5828 ± 25.1583; 1571.6690 ± 21.6261 |
+| data-level | TCN | MMD 加权 | 5 | 1132.4627 ± 82.0387; 1574.6034 ± 95.5826 |
+| data-level | TCN | 峰值重合度加权 | 5 | 1158.6948 ± 46.6261; 1643.2069 ± 80.0070 |
+| data-level | TCN | Pearson 加权 | 5 | 1133.1618 ± 27.8330; 1574.3404 ± 39.3756 |
+| data-level | Transformer | 等权 | 5 | 876.0845 ± 37.6748; 1356.9224 ± 60.8163 |
+| data-level | Transformer | MMD 加权 | 5 | 826.3015 ± 47.0209; 1234.2484 ± 92.8985 |
+| data-level | Transformer | 峰值重合度加权 | 5 | 807.6450 ± 14.8583; 1219.6636 ± 40.7972 |
+| data-level | Transformer | Pearson 加权 | 5 | 851.3988 ± 18.1941; 1279.6240 ± 73.3730 |
 | model-level | CNN | 等权 | 5 | 1424.2951 ± 38.8052; 2012.8825 ± 62.1388 |
 | model-level | CNN | MMD 加权 | 5 | 1353.8631 ± 60.4514; 1921.8436 ± 94.1485 |
 | model-level | CNN | 峰值重合度加权 | 5 | 1351.4966 ± 55.5736; 1915.9405 ± 85.8113 |
@@ -210,32 +234,104 @@
 | model-level | Transformer | Pearson 加权 | MAPE | 5 | 2.9036 | 2.8652 | 0.0160 | 0.0625 |
 | model-level | Transformer | Pearson 加权 | RMSE | 5 | 1187.0532 | 1168.5417 | 0.0198 | 0.0625 |
 | model-level | Transformer | Pearson 加权 | R2 | 5 | 0.9625 | 0.9636 | 0.0173 | 0.0625 |
-| data-level | LSTM | MMD 加权 | MAE | 1 | 5145.0654 | 5135.3994 | — | — |
-| data-level | LSTM | MMD 加权 | MAPE | 1 | 19.4769 | 19.4027 | — | — |
-| data-level | LSTM | MMD 加权 | RMSE | 1 | 6119.7382 | 6102.6538 | — | — |
-| data-level | LSTM | MMD 加权 | R2 | 1 | 0.0035 | 0.0090 | — | — |
-| data-level | LSTM | 峰值重合度加权 | MAE | 1 | 5145.0654 | 5141.8647 | — | — |
-| data-level | LSTM | 峰值重合度加权 | MAPE | 1 | 19.4769 | 19.3439 | — | — |
-| data-level | LSTM | 峰值重合度加权 | RMSE | 1 | 6119.7382 | 6097.7347 | — | — |
-| data-level | LSTM | 峰值重合度加权 | R2 | 1 | 0.0035 | 0.0106 | — | — |
-| data-level | LSTM | Pearson 加权 | MAE | 1 | 5145.0654 | 5142.8838 | — | — |
-| data-level | LSTM | Pearson 加权 | MAPE | 1 | 19.4769 | 19.3456 | — | — |
-| data-level | LSTM | Pearson 加权 | RMSE | 1 | 6119.7382 | 6098.8615 | — | — |
-| data-level | LSTM | Pearson 加权 | R2 | 1 | 0.0035 | 0.0102 | — | — |
+| data-level | CNN | MMD 加权 | MAE | 5 | 1261.8791 | 1266.8401 | 0.8398 | 1.0000 |
+| data-level | CNN | MMD 加权 | MAPE | 5 | 4.4647 | 4.4837 | 0.7488 | 0.6250 |
+| data-level | CNN | MMD 加权 | RMSE | 5 | 1795.9952 | 1845.1498 | 0.2756 | 0.3125 |
+| data-level | CNN | MMD 加权 | R2 | 5 | 0.9141 | 0.9093 | 0.2716 | 0.3125 |
+| data-level | CNN | 峰值重合度加权 | MAE | 5 | 1261.8791 | 1353.4483 | 0.1113 | 0.1250 |
+| data-level | CNN | 峰值重合度加权 | MAPE | 5 | 4.4647 | 4.7264 | 0.1699 | 0.3125 |
+| data-level | CNN | 峰值重合度加权 | RMSE | 5 | 1795.9952 | 1963.7210 | 0.0534 | 0.0625 |
+| data-level | CNN | 峰值重合度加权 | R2 | 5 | 0.9141 | 0.8971 | 0.0556 | 0.0625 |
+| data-level | CNN | Pearson 加权 | MAE | 5 | 1261.8791 | 1255.6803 | 0.7381 | 1.0000 |
+| data-level | CNN | Pearson 加权 | MAPE | 5 | 4.4647 | 4.3865 | 0.3150 | 0.8125 |
+| data-level | CNN | Pearson 加权 | RMSE | 5 | 1795.9952 | 1816.1027 | 0.4645 | 0.4375 |
+| data-level | CNN | Pearson 加权 | R2 | 5 | 0.9141 | 0.9122 | 0.4504 | 0.4375 |
+| data-level | CNN-LSTM | MMD 加权 | MAE | 5 | 1020.7710 | 1005.0093 | 0.5729 | 0.8125 |
+| data-level | CNN-LSTM | MMD 加权 | MAPE | 5 | 3.6299 | 3.5310 | 0.3273 | 0.6250 |
+| data-level | CNN-LSTM | MMD 加权 | RMSE | 5 | 1438.5599 | 1406.6557 | 0.4644 | 0.8125 |
+| data-level | CNN-LSTM | MMD 加权 | R2 | 5 | 0.9448 | 0.9472 | 0.4751 | 0.8125 |
+| data-level | CNN-LSTM | 峰值重合度加权 | MAE | 5 | 1020.7710 | 978.2667 | 0.1022 | 0.1250 |
+| data-level | CNN-LSTM | 峰值重合度加权 | MAPE | 5 | 3.6299 | 3.4402 | 0.0878 | 0.1250 |
+| data-level | CNN-LSTM | 峰值重合度加权 | RMSE | 5 | 1438.5599 | 1375.0148 | 0.1577 | 0.0625 |
+| data-level | CNN-LSTM | 峰值重合度加权 | R2 | 5 | 0.9448 | 0.9497 | 0.1603 | 0.0625 |
+| data-level | CNN-LSTM | Pearson 加权 | MAE | 5 | 1020.7710 | 1036.0999 | 0.4990 | 0.6250 |
+| data-level | CNN-LSTM | Pearson 加权 | MAPE | 5 | 3.6299 | 3.6490 | 0.8360 | 1.0000 |
+| data-level | CNN-LSTM | Pearson 加权 | RMSE | 5 | 1438.5599 | 1447.2702 | 0.7584 | 0.6250 |
+| data-level | CNN-LSTM | Pearson 加权 | R2 | 5 | 0.9448 | 0.9442 | 0.7931 | 0.6250 |
+| data-level | GRU | MMD 加权 | MAE | 5 | 1057.1838 | 970.8154 | 0.1314 | 0.1875 |
+| data-level | GRU | MMD 加权 | MAPE | 5 | 3.7440 | 3.4035 | 0.0771 | 0.1250 |
+| data-level | GRU | MMD 加权 | RMSE | 5 | 1462.2712 | 1383.3548 | 0.2123 | 0.1875 |
+| data-level | GRU | MMD 加权 | R2 | 5 | 0.9430 | 0.9490 | 0.2205 | 0.1875 |
+| data-level | GRU | 峰值重合度加权 | MAE | 5 | 1057.1838 | 1008.6835 | 0.1539 | 0.1250 |
+| data-level | GRU | 峰值重合度加权 | MAPE | 5 | 3.7440 | 3.5166 | 0.1243 | 0.1250 |
+| data-level | GRU | 峰值重合度加权 | RMSE | 5 | 1462.2712 | 1431.0172 | 0.3980 | 0.4375 |
+| data-level | GRU | 峰值重合度加权 | R2 | 5 | 0.9430 | 0.9455 | 0.4037 | 0.4375 |
+| data-level | GRU | Pearson 加权 | MAE | 5 | 1057.1838 | 1009.5728 | 0.1904 | 0.1875 |
+| data-level | GRU | Pearson 加权 | MAPE | 5 | 3.7440 | 3.5523 | 0.1151 | 0.1250 |
+| data-level | GRU | Pearson 加权 | RMSE | 5 | 1462.2712 | 1421.6032 | 0.3476 | 0.4375 |
+| data-level | GRU | Pearson 加权 | R2 | 5 | 0.9430 | 0.9462 | 0.3473 | 0.4375 |
+| data-level | Informer | MMD 加权 | MAE | 5 | 751.1752 | 774.1863 | 0.3604 | 0.4375 |
+| data-level | Informer | MMD 加权 | MAPE | 5 | 2.7470 | 2.8651 | 0.2344 | 0.1875 |
+| data-level | Informer | MMD 加权 | RMSE | 5 | 1040.2609 | 1065.8366 | 0.5697 | 0.4375 |
+| data-level | Informer | MMD 加权 | R2 | 5 | 0.9711 | 0.9696 | 0.5514 | 0.4375 |
+| data-level | Informer | 峰值重合度加权 | MAE | 5 | 751.1752 | 740.3716 | 0.6267 | 0.6250 |
+| data-level | Informer | 峰值重合度加权 | MAPE | 5 | 2.7470 | 2.6953 | 0.5548 | 0.6250 |
+| data-level | Informer | 峰值重合度加权 | RMSE | 5 | 1040.2609 | 1014.3189 | 0.5222 | 0.6250 |
+| data-level | Informer | 峰值重合度加权 | R2 | 5 | 0.9711 | 0.9726 | 0.5091 | 0.6250 |
+| data-level | Informer | Pearson 加权 | MAE | 5 | 751.1752 | 759.5708 | 0.6020 | 0.6250 |
+| data-level | Informer | Pearson 加权 | MAPE | 5 | 2.7470 | 2.7938 | 0.4204 | 0.4375 |
+| data-level | Informer | Pearson 加权 | RMSE | 5 | 1040.2609 | 1034.8486 | 0.8390 | 1.0000 |
+| data-level | Informer | Pearson 加权 | R2 | 5 | 0.9711 | 0.9715 | 0.8104 | 1.0000 |
+| data-level | LSTM | MMD 加权 | MAE | 5 | 1000.4841 | 970.4498 | 0.3305 | 0.4375 |
+| data-level | LSTM | MMD 加权 | MAPE | 5 | 3.5415 | 3.4203 | 0.2471 | 0.3125 |
+| data-level | LSTM | MMD 加权 | RMSE | 5 | 1398.8173 | 1349.5795 | 0.3189 | 0.4375 |
+| data-level | LSTM | MMD 加权 | R2 | 5 | 0.9477 | 0.9514 | 0.3169 | 0.4375 |
+| data-level | LSTM | 峰值重合度加权 | MAE | 5 | 1000.4841 | 971.5119 | 0.4904 | 0.4375 |
+| data-level | LSTM | 峰值重合度加权 | MAPE | 5 | 3.5415 | 3.4189 | 0.4359 | 0.4375 |
+| data-level | LSTM | 峰值重合度加权 | RMSE | 5 | 1398.8173 | 1373.9295 | 0.6575 | 0.8125 |
+| data-level | LSTM | 峰值重合度加权 | R2 | 5 | 0.9477 | 0.9497 | 0.6333 | 0.8125 |
+| data-level | LSTM | Pearson 加权 | MAE | 5 | 1000.4841 | 957.9456 | 0.1734 | 0.1875 |
+| data-level | LSTM | Pearson 加权 | MAPE | 5 | 3.5415 | 3.3304 | 0.1180 | 0.1250 |
+| data-level | LSTM | Pearson 加权 | RMSE | 5 | 1398.8173 | 1371.7194 | 0.5097 | 0.6250 |
+| data-level | LSTM | Pearson 加权 | R2 | 5 | 0.9477 | 0.9499 | 0.4777 | 0.6250 |
+| data-level | TCN | MMD 加权 | MAE | 5 | 1127.5828 | 1132.4627 | 0.9207 | 1.0000 |
+| data-level | TCN | MMD 加权 | MAPE | 5 | 4.0859 | 4.1272 | 0.8322 | 0.8125 |
+| data-level | TCN | MMD 加权 | RMSE | 5 | 1571.6690 | 1574.6034 | 0.9534 | 1.0000 |
+| data-level | TCN | MMD 加权 | R2 | 5 | 0.9343 | 0.9338 | 0.9192 | 1.0000 |
+| data-level | TCN | 峰值重合度加权 | MAE | 5 | 1127.5828 | 1158.6948 | 0.3543 | 0.4375 |
+| data-level | TCN | 峰值重合度加权 | MAPE | 5 | 4.0859 | 4.2002 | 0.3449 | 0.6250 |
+| data-level | TCN | 峰值重合度加权 | RMSE | 5 | 1571.6690 | 1643.2069 | 0.1600 | 0.1875 |
+| data-level | TCN | 峰值重合度加权 | R2 | 5 | 0.9343 | 0.9280 | 0.1621 | 0.1875 |
+| data-level | TCN | Pearson 加权 | MAE | 5 | 1127.5828 | 1133.1618 | 0.7590 | 0.8125 |
+| data-level | TCN | Pearson 加权 | MAPE | 5 | 4.0859 | 4.0545 | 0.6573 | 0.6250 |
+| data-level | TCN | Pearson 加权 | RMSE | 5 | 1571.6690 | 1574.3404 | 0.9037 | 0.6250 |
+| data-level | TCN | Pearson 加权 | R2 | 5 | 0.9343 | 0.9340 | 0.8952 | 0.6250 |
+| data-level | Transformer | MMD 加权 | MAE | 5 | 876.0845 | 826.3015 | 0.1196 | 0.1875 |
+| data-level | Transformer | MMD 加权 | MAPE | 5 | 3.1503 | 2.9258 | 0.0710 | 0.1250 |
+| data-level | Transformer | MMD 加权 | RMSE | 5 | 1356.9224 | 1234.2484 | 0.0142 | 0.0625 |
+| data-level | Transformer | MMD 加权 | R2 | 5 | 0.9509 | 0.9593 | 0.0131 | 0.0625 |
+| data-level | Transformer | 峰值重合度加权 | MAE | 5 | 876.0845 | 807.6450 | 0.0195 | 0.0625 |
+| data-level | Transformer | 峰值重合度加权 | MAPE | 5 | 3.1503 | 2.8698 | 0.0179 | 0.0625 |
+| data-level | Transformer | 峰值重合度加权 | RMSE | 5 | 1356.9224 | 1219.6636 | 0.0068 | 0.0625 |
+| data-level | Transformer | 峰值重合度加权 | R2 | 5 | 0.9509 | 0.9604 | 0.0076 | 0.0625 |
+| data-level | Transformer | Pearson 加权 | MAE | 5 | 876.0845 | 851.3988 | 0.2074 | 0.3125 |
+| data-level | Transformer | Pearson 加权 | MAPE | 5 | 3.1503 | 3.0443 | 0.1840 | 0.1875 |
+| data-level | Transformer | Pearson 加权 | RMSE | 5 | 1356.9224 | 1279.6240 | 0.0752 | 0.1250 |
+| data-level | Transformer | Pearson 加权 | R2 | 5 | 0.9509 | 0.9563 | 0.0809 | 0.1250 |
 
 ## 解读边界
 
 - 模型级结果复用既有单源模型和预测，因此反映的是输出融合，不是联合训练增益。
-- 数据级融合改变源域训练样本分布；只有完成正式多种子训练后，才能据此讨论稳定性或统计显著性。
-- 当前数据级结果若为 pilot，不得与完整 100 轮训练结果混作正式结论。
+- 数据级融合改变源域训练样本分布。
+- 当前数据级结果为正式训练，包含 5 个随机种子；统计结论仍需谨慎解释。
 - 小样本配对检验仅作描述性参考；本报告未进行多重比较校正。
 
 ## 结果文件
 
-- [单源指标](quantile_mapping_formal_3seeds/raw_metrics.csv)
-- [模型级融合指标](quantile_model_fusion_formal_3seeds/model_fusion_metrics.csv)
-- [模型级融合预测](quantile_model_fusion_formal_3seeds/model_fusion_predictions.csv)
-- [数据级训练指标](quantile_multisource_pilot/raw_metrics.csv)
-- [数据级预测序列](quantile_multisource_pilot/prediction_series.csv)
+- [单源指标](quantile_fusion_source_inputs_5seeds/raw_metrics.csv)
+- [模型级融合指标](quantile_model_fusion_formal_5seeds/model_fusion_metrics.csv)
+- [模型级融合预测](quantile_model_fusion_formal_5seeds/model_fusion_predictions.csv)
+- [数据级训练指标](quantile_multisource_formal_5seeds/raw_metrics.csv)
+- [数据级预测序列](quantile_multisource_formal_5seeds/prediction_series.csv)
 - [融合指标汇总 CSV](fusion_metrics_summary.csv)
 - [等权配对检验 CSV](fusion_paired_tests.csv)

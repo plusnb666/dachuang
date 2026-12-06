@@ -299,6 +299,22 @@ def write_report(
     data_weights = _read_csv(multisource_results_dir / "source_weights.csv")
     diagnostics = _read_csv(single_source_results_dir / "domain_diagnostics.csv")
     is_pilot = data_settings.get("max_batches_per_epoch") is not None
+    if is_pilot:
+        data_level_note = "数据级 pilot 结果仅用于流程验证。"
+        data_level_boundary = (
+            "当前数据级 pilot 仅用于流程验证，不能作为正式性能结论。"
+        )
+    elif data_settings:
+        data_level_note = (
+            f"数据级结果来自正式多种子训练（{data_settings.get('runs', '未知')} 个种子）。"
+        )
+        data_level_boundary = (
+            f"当前数据级结果为正式训练，包含 "
+            f"{data_settings.get('runs', '未知')} 个随机种子；统计结论仍需谨慎解释。"
+        )
+    else:
+        data_level_note = "尚无正式数据级结果。"
+        data_level_boundary = "当前尚无数据级正式结果，不能据此比较联合训练效果。"
 
     lines = [
         "# 分位数映射 + 多源相似度加权融合实验报告",
@@ -381,7 +397,7 @@ def write_report(
             "",
             "## 融合性能汇总",
             "",
-            "每项依次给出 MAE 均值±SD 和 RMSE 均值±SD；数据级 pilot 结果仅用于流程验证。",
+            "每项依次给出 MAE 均值±SD 和 RMSE 均值±SD；" + data_level_note,
             "",
             "| 融合层级 | 模型 | 方法 | 种子数 | MAE 均值±SD | RMSE 均值±SD |",
             "|---|---|---|---:|---:|---:|",
@@ -428,8 +444,8 @@ def write_report(
                 "## 解读边界",
                 "",
                 "- 模型级结果复用既有单源模型和预测，因此反映的是输出融合，不是联合训练增益。",
-                "- 数据级融合改变源域训练样本分布；只有完成正式多种子训练后，才能据此讨论稳定性或统计显著性。",
-                "- 当前数据级结果若为 pilot，不得与完整 100 轮训练结果混作正式结论。",
+                "- 数据级融合改变源域训练样本分布。",
+                f"- {data_level_boundary}",
                 "- 小样本配对检验仅作描述性参考；本报告未进行多重比较校正。",
             ]
         )
@@ -457,11 +473,11 @@ def main(argv=None):
     )
     parser.add_argument(
         "--single-source-results-dir",
-        default="results/quantile_mapping_formal_3seeds",
+        default="results/quantile_fusion_source_inputs_5seeds",
     )
     parser.add_argument(
         "--model-fusion-results-dir",
-        default="results/quantile_model_fusion_formal_3seeds",
+        default="results/quantile_model_fusion_formal_5seeds",
     )
     parser.add_argument(
         "--multisource-results-dir",

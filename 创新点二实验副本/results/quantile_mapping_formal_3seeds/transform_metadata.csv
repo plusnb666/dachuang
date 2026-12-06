@@ -1,7 +1,0 @@
-task,condition,method,source_fit_rows,target_fit_rows,n_quantiles,source_tail_fraction,target_time_mark_source,source_time_mark_source
-panama2tetouan_region1,minmax,minmax,15810,173,,,csv_timestamp,csv_timestamp
-panama2tetouan_region1,quantile,,15810,173,"[1000, 173]","[0.0001265022137887413, 0.0001265022137887413, 0.0001265022137887413, 0.0001265022137887413]",csv_timestamp,csv_timestamp
-region2_2_region1,minmax,minmax,7862,173,,,csv_timestamp,csv_timestamp
-region2_2_region1,quantile,,7862,173,"[1000, 173]","[0.0002543881963876876, 0.0002543881963876876, 0.0003815822945815314, 0.0002543881963876876]",csv_timestamp,csv_timestamp
-region3_2_region1,minmax,minmax,7862,173,,,csv_timestamp,csv_timestamp
-region3_2_region1,quantile,,7862,173,"[1000, 173]","[0.0002543881963876876, 0.0002543881963876876, 0.0003815822945815314, 0.0002543881963876876]",csv_timestamp,csv_timestamp

@@ -1,94 +1,48 @@
-# 分位数映射跨域负荷预测实验
+# 分位数映射与多源相似度加权融合负荷预测
 
-本仓库版本仅保留分位数映射与 Min-Max 基线对照实验、可运行代码及正式结果。
+本项目聚焦将分位数映射与多源域相似度加权结合，用于跨域电力负荷预测。根目录的[正式融合结果报告](./创新点二分位数映射实验结果.md)包含实验口径、性能汇总、配对比较和结果文件链接。
 
-## 研究目标
+## 研究设置
 
-研究负荷预测任务中的跨域迁移：以 Panama、Tetouan Region2 和 Tetouan Region3 为源域，迁移到数据较少的 Tetouan Region1。实验重点是评估分位数映射对跨域输入分布校正的影响。
+- **迁移方向：** Panama、Tetouan Region2、Tetouan Region3 → Tetouan Region1。
+- **融合层级：** 模型级预测融合、数据级加权采样联合训练。
+- **相似度条件：** 等权、Pearson 相关、RBF MMD、峰值时段重合度。
+- **模型：** CNN、CNN-LSTM、GRU、Informer、LSTM、TCN、Transformer。
+- **正式运行：** 每个层级 7 个模型 × 4 种条件 × 5 个种子；数据级融合每组源域预训练和目标域微调各 100 轮。
+- **随机种子：** 20261016–20261020。
 
-## 实验设计
+模型级融合复用各源域的分位数映射预测；数据级融合按源域权重进行有放回采样，再以目标域训练数据微调。相似度诊断和映射拟合不使用目标测试窗口。
 
-- **迁移任务：** 3 个源域到 Tetouan Region1 的迁移方向。
-- **对照条件：** 分位数映射（`quantile`）与独立 Min-Max 基线（`minmax`）。
-- **模型：** CNN、GRU、LSTM、TCN、Transformer、Informer、CNN-LSTM。
-- **正式运行：** 3 个任务 × 7 个模型 × 2 种条件 × 5 个随机种子，共 210 组运行；每组源域预训练 100 轮，目标域微调 100 轮。
-- **评价：** MAE、MAPE、RMSE、R²，并记录分布诊断及逐时预测结果。
+## 主要结果
 
-分位数映射并非在所有任务和模型上都优于 Min-Max；详细指标和配对检验见[正式结果报告](./创新点二分位数映射实验结果.md)。
+在七个模型的五种子结果先按模型求均值、再对模型等权平均的描述性汇总中，数据级 MMD 加权的 MAE/RMSE 最低，约为 992.295 / 1408.490。该汇总不是所有预测点的合并统计；配对检验样本量较小且未做多重比较校正，不据此宣称统计显著。
 
-## 数据处理与防泄漏
-
-- 使用过去 5 小时的 4 个输入特征预测下一小时负荷。
-- 源域变换仅使用源域前 90% 的训练数据拟合。
-- 目标域使用 7 天数据微调，之后 30 天用于测试。
-- 目标域变换仅使用微调窗口及构造输入窗口所需的历史数据拟合；测试数据不参与缩放或分位数映射拟合，也不参与模型训练。
-
-## 正式结果
-
-正式结果保存在 `创新点二实验副本/results/quantile_mapping_formal_3seeds/`。目录名沿用早期的 `3seeds` 标签；实际配置为 5 个种子（20261016–20261020），共完成 210 组运行。
-
-查看[分位数映射与 Min-Max 对照实验结果](./创新点二分位数映射实验结果.md)，其中包含完整性能表、配对统计检验、分布诊断和结果链接。
-
-## 目录结构
+## 项目结构
 
 ```text
 README.md
 创新点二分位数映射实验结果.md
 创新点二实验副本/
-├── 实验代码/
-│   ├── dealt_data/                 # 区域负荷数据
-│   └── promising_models/           # 实验所需模型实现
-├── experiments/
-│   ├── run_quantile_mapping.py     # 训练入口
-│   ├── analyze_quantile_mapping.py # 汇总与报告生成
-│   └── tests/                      # 单元及集成测试
+├── 实验代码/                                  # 原始数据与模型源码
+├── experiments/                               # 融合 runner、分析代码及测试
 └── results/
-    └── quantile_mapping_formal_3seeds/ # 已完成的 5 种子正式结果
+    ├── quantile_fusion_source_inputs_5seeds/  # 模型级融合所需的 quantile 输入
+    ├── quantile_model_fusion_formal_5seeds/   # 正式模型级融合结果
+    ├── quantile_multisource_formal_5seeds/   # 正式数据级融合结果
+    ├── quantile_similarity_fusion_report.md
+    ├── fusion_metrics_summary.csv
+    └── fusion_paired_tests.csv
 ```
 
-## 环境与运行
-
-已验证环境：
-
-- Python 3.10.16
-- PyTorch 2.6.0+cu126
-- NumPy 2.2.2
-- pandas 2.2.3
-- scikit-learn 1.6.1
-- matplotlib 3.10.0
-- Pillow 11.1.0
-
-以下命令在仓库根目录的 PowerShell 中运行。正式训练使用 CUDA，完整运行耗时较长。
-
-```powershell
-conda activate transfer-power
-Push-Location '.\创新点二实验副本'
-python .\experiments\run_quantile_mapping.py --help
-python -m unittest discover -s experiments/tests -v
-python .\experiments\run_quantile_mapping.py --results-dir .\results\quantile_mapping_formal --runs 20 --source-epochs 100 --target-epochs 100 --device cuda
-Pop-Location
-```
-
-正式结果已提交，可直接查看报告；如需重新运行完整实验，请使用新的结果目录，避免覆盖已提交的结果。
+原始数据与模型源码保留在 `创新点二实验副本/实验代码/`；实验副本 README 说明复现命令和各结果文件。
 
 ## 测试
 
-在仓库根目录运行：
+在 Windows PowerShell 中从项目根目录运行：
 
 ```powershell
 conda activate transfer-power
 Push-Location '.\创新点二实验副本'
 python -m unittest discover -s experiments/tests -v
-Pop-Location
-```
-
-## 重新生成报告
-
-对已提交的 5 种子结果重新生成报告：
-
-```powershell
-conda activate transfer-power
-Push-Location '.\创新点二实验副本'
-python .\experiments\analyze_quantile_mapping.py --results-dir .\results\quantile_mapping_formal_3seeds --output ..\创新点二分位数映射实验结果.md
 Pop-Location
 ```

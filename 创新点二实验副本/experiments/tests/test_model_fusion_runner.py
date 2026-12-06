@@ -4,9 +4,11 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import pandas as pd
 
+from experiments.run_quantile_model_fusion import main as run_model_fusion_cli
 from experiments.model_fusion_runner import (
     build_model_fusion_outputs,
     run_model_fusion,
@@ -34,6 +36,27 @@ class ModelFusionRunnerTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("--input-results-dir", result.stdout)
         self.assertIn("--output-dir", result.stdout)
+
+    @patch("experiments.run_quantile_model_fusion.run_model_fusion")
+    def test_cli_defaults_to_formal_fusion_directories(self, run_fusion):
+        run_fusion.return_value = (pd.DataFrame(), pd.DataFrame(), pd.DataFrame())
+        run_model_fusion_cli([])
+
+        input_path, output_path = run_fusion.call_args.args
+        copy_root = Path(__file__).resolve().parents[2]
+        expected_input_path = (
+            copy_root
+            / "results"
+            / "quantile_fusion_source_inputs_5seeds"
+        )
+        expected_output_path = (
+            copy_root
+            / "results"
+            / "quantile_model_fusion_formal_5seeds"
+        )
+        self.assertEqual(input_path, expected_input_path.resolve())
+        self.assertEqual(output_path, expected_output_path.resolve())
+
     def make_predictions(self):
         rows = []
         for task, prediction in zip(SOURCE_TASKS, (10.0, 20.0, 40.0)):

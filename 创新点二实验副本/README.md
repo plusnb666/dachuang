@@ -1,88 +1,76 @@
-# 分位数映射与多源相似度加权迁移
+# 分位数映射与多源相似度加权融合实验
 
-本实验副本研究把**创新点一的多源域相似度加权**与**创新点二的分位数映射**结合起来，迁移方向为 Panama、Tetouan Region2、Tetouan Region3 → Tetouan Region1。
+本目录包含正式融合实验代码、测试和结果。研究任务为 Panama、Tetouan Region2、Tetouan Region3 → Tetouan Region1。
 
-## 两种融合层级
+## 融合方法
 
-1. **模型级融合**：读取现有各源域分位数映射预测，按源域权重合并逐时预测。它不重新训练模型，可复用单源结果。
-2. **数据级融合**：分别把各源域映射到目标域分布，按相似度权重有放回抽样合并源域训练样本，进行多源预训练，再用目标域训练集微调。它改变了训练数据，必须重新训练。
+1. **模型级融合：** 对三个源域分别进行分位数映射，复用其目标域预测，再按源域权重融合预测；无需重新训练。
+2. **数据级融合：** 对映射后的源域训练窗口进行加权有放回采样，开展多源预训练，再用目标域训练窗口微调。
 
-等权重作为共同基线；三个相似度权重分别为：
+四种源域权重条件为：
 
-- Pearson：`max(r, 0)` 后归一化，相关性越大权重越高。
-- RBF MMD：`1 / (distance + 1e-8)` 后归一化，距离越小权重越高。
-- 峰值时段重合度：直接归一化，重合度越大权重越高。
+- **等权：** 每个源域权重为 `1 / 源域数`。
+- **Pearson：** 将 `max(r, 0)` 归一化为权重。
+- **RBF MMD：** 将 `1 / (distance + 1e-8)` 归一化为权重。
+- **峰值时段重合度：** 将重合度直接归一化为权重。
 
-每个源域内部各样本均分其域权重；采样使用有放回抽样，每轮抽取的样本数等于三个源域窗口总数。
+每个源域内各窗口均分该域的采样概率质量；每个预训练 epoch 的抽样窗口数等于三个源域窗口总数。
 
-## 数据边界
+## 正式实验设置与结果
 
-- 相似度诊断只使用源域训练前缀和目标域微调训练窗口。
-- 分位数映射及目标域逆变换 scaler 不使用目标测试窗口拟合。
-- 30 天目标测试窗口仅用于最终评价和保存预测。
-- 指标为 MAE、MAPE（百分比）、RMSE、R²；每个正式条件使用 5 个种子（`20261016`–`20261020`）。
+- 模型：CNN、CNN-LSTM、GRU、Informer、LSTM、TCN、Transformer。
+- 随机种子：`20261016`–`20261020`，每种方法共 5 个种子。
+- 数据级训练：每种组合源域预训练 100 轮、目标域微调 100 轮，正式运行共 140 组。
+- 累计训练耗时：逐组 `runtime_seconds` 合计约 20.33 小时，平均约 522.8 秒/组；这是逐组耗时之和，不等同于实际墙钟时间。
+- 模型级融合使用既有单源分位数预测，产生 140 组模型/方法/种子指标。
 
-## 命令
+查看项目根目录的[正式融合结果报告](../创新点二分位数映射实验结果.md)，或本目录内的 [`results/quantile_similarity_fusion_report.md`](results/quantile_similarity_fusion_report.md)。报告说明实验限制、汇总指标与配对检验；配对样本少且未进行多重比较校正，统计结论需谨慎解释。
 
-以下命令从本目录运行，依赖仓库配置的 Python 环境。
+## 结果目录
 
-### 复用已有预测，生成模型级融合
+- `results/quantile_fusion_source_inputs_5seeds/`：模型级融合所需的输入，仅保留 quantile 条件的 `raw_metrics.csv` 和 `prediction_series.csv`，以及运行配置、域诊断。
+- `results/quantile_model_fusion_formal_5seeds/`：模型级融合权重、预测、指标与配置。
+- `results/quantile_multisource_formal_5seeds/`：数据级正式运行的权重、训练损失、预测、指标与报告。
+- `results/fusion_metrics_summary.csv`、`results/fusion_paired_tests.csv`：两种融合层级的汇总与等权基线配对比较。
+
+原始数据和模型源码位于 `实验代码/`，不会随结果清理删除。
+
+## 复现命令
+
+在 Windows PowerShell 中从本目录运行。建议重跑实验时使用新的输出目录，避免覆盖正式结果。
+
+### 环境与测试
+
+```powershell
+conda activate transfer-power
+python -m unittest discover -s experiments/tests -v
+```
+
+### 生成模型级融合结果
+
+默认输入为 `results/quantile_fusion_source_inputs_5seeds/`。输出目录必须不存在或为空：
 
 ```powershell
 python experiments\run_quantile_model_fusion.py `
-  --input-results-dir results\quantile_mapping_formal_3seeds `
-  --output-dir results\quantile_model_fusion_formal_3seeds
+  --output-dir results\quantile_model_fusion_reproduction
 ```
 
-输出 `model_fusion_weights.csv`、`model_fusion_predictions.csv`、`model_fusion_metrics.csv` 和 `run_config.json`。输入目录需要包含已有的 `prediction_series.csv`、`domain_diagnostics.csv` 和 `run_config.json`。
+### 重新运行数据级融合
 
-### 先跑数据级 CPU pilot
+完整配置为 7 个模型、5 个种子、四种采样权重，每个训练阶段 100 轮。正式运行耗时较长；中断后可在相同目录和配置上添加 `--resume`：
 
 ```powershell
 python experiments\run_quantile_multisource.py `
-  --results-dir results\quantile_multisource_pilot `
-  --models LSTM --runs 1 `
-  --source-epochs 1 --target-epochs 1 `
-  --max-batches-per-epoch 1 --device cpu
-```
-
-pilot 覆盖四种采样权重条件，每种应保存 720 个目标测试预测；它仅验证流程，不能作为正式性能结论。
-
-### 启动完整数据级实验
-
-正式默认配置为 7 个模型、5 个种子、100 轮多源预训练和 100 轮目标微调：
-
-```powershell
-python experiments\run_quantile_multisource.py `
-  --results-dir results\quantile_multisource_formal_5seeds `
+  --results-dir results\quantile_multisource_reproduction `
   --device auto
 ```
 
-中断后使用相同参数追加 `--resume`。恢复时 runner 会比对配置、检查已完成运行及对应损失/预测记录，并清理不完整运行后续跑。基于本机 RTX 4060 与已有单源正式耗时按窗口数折算，全量训练预计约 18 小时；实际时长受设备状态和采样开销影响。
-
-### 生成综合分析报告
+### 重新生成综合报告
 
 ```powershell
 python experiments\analyze_quantile_similarity_fusion.py `
-  --single-source-results-dir results\quantile_mapping_formal_3seeds `
-  --model-fusion-results-dir results\quantile_model_fusion_formal_3seeds `
+  --single-source-results-dir results\quantile_fusion_source_inputs_5seeds `
+  --model-fusion-results-dir results\quantile_model_fusion_formal_5seeds `
   --multisource-results-dir results\quantile_multisource_formal_5seeds `
   --output results\quantile_similarity_fusion_report.md
-```
-
-如果数据级正式实验尚未运行，可将 `--multisource-results-dir` 改为 `results\quantile_multisource_pilot`；报告会明确标注 pilot。
-
-## 主要结果文件
-
-- `results\quantile_model_fusion_formal_3seeds\`：复用已有正式预测生成的模型级融合权重、预测与指标。
-- `results\quantile_multisource_pilot\`：数据级 CPU pilot 的配置、诊断、权重、损失、指标与预测。
-- `results\quantile_multisource_formal_5seeds\`：完整数据级运行的对应结果目录。
-- 综合报告旁生成 `fusion_metrics_summary.csv` 和 `fusion_paired_tests.csv`。
-
-## 验证
-
-从本目录运行：
-
-```powershell
-python -m unittest discover -s experiments\tests -v
 ```
